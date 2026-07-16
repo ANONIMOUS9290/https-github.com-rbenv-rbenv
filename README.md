@@ -32,14 +32,15 @@ On systems with Homebrew package manager, the “Using Package Managers” metho
    On macOS or Linux, we recommend installing rbenv with [Homebrew](https://brew.sh).
    
    ```sh
-   brew install rbenv ruby-build
+   brew install rbenv
    ```
    
    #### Debian, Ubuntu, and their derivatives
        
-   Note that the version of rbenv that is packaged and maintained in the
-   Debian and Ubuntu repositories is _out of date_. To install the latest
-   version, it is recommended to [install rbenv using git](#basic-git-checkout).
+   > [!CAUTION]   
+   > The version of rbenv that is packaged and maintained in official
+   > Debian and Ubuntu repositories is _out of date_. To install the latest
+   > version, it is recommended to [install rbenv using git](#basic-git-checkout).
    
    ```sh
    sudo apt install rbenv
@@ -47,14 +48,31 @@ On systems with Homebrew package manager, the “Using Package Managers” metho
    
    #### Arch Linux and its derivatives
    
-   Archlinux has an [AUR Package](https://aur.archlinux.org/packages/rbenv/) for
-   rbenv and you can install it from the AUR using the instructions from this
-   [wiki page](https://wiki.archlinux.org/index.php/Arch_User_Repository#Installing_and_upgrading_packages).
+   Archlinux has an [official package](https://archlinux.org/packages/extra/any/rbenv/) which you can install:
 
-2. Learn how to load rbenv in your shell.
+   ```sh
+   sudo pacman -S rbenv
+   ```
+
+   #### Fedora
+
+   Fedora has an [official package](https://packages.fedoraproject.org/pkgs/rbenv/rbenv/) which you can install:
+
+   ```sh
+   sudo dnf install rbenv
+   ```
+
+   #### OpenSUSE Tumbleweed
+
+   OpenSUSE has an [official package](https://software.opensuse.org/package/rbenv) which you can install:
+
+   ```sh
+   sudo zypper in rbenv
+   ```
+
+2. Set up your shell to load rbenv.
 
     ```sh
-    # run this and follow the printed instructions:
     rbenv init
     ```
 
@@ -64,7 +82,7 @@ That's it! You are now ready to [install some Ruby versions](#installing-ruby-ve
 
 ### Basic Git Checkout
 
-> **Note**  
+> [!NOTE]   
 > For a more automated install, you can use [rbenv-installer](https://github.com/rbenv/rbenv-installer#rbenv-installer). If you do not want to execute scripts downloaded from a web URL or simply prefer a manual approach, follow the steps below.
 
 This will get you going with the latest version of rbenv without needing a system-wide install.
@@ -75,33 +93,33 @@ This will get you going with the latest version of rbenv without needing a syste
     git clone https://github.com/rbenv/rbenv.git ~/.rbenv
     ```
 
-2. Configure your shell to load rbenv:
+2. Set up your shell to load rbenv.
 
-   * For **bash**:
-     
-     _Ubuntu Desktop_ users should configure `~/.bashrc`:
-     ```bash
-     echo 'eval "$(~/.rbenv/bin/rbenv init - bash)"' >> ~/.bashrc
-     ```
-
-     On _other platforms_, bash is usually configured via `~/.bash_profile`:
-     ```bash
-     echo 'eval "$(~/.rbenv/bin/rbenv init - bash)"' >> ~/.bash_profile
-     ```
-     
-   * For **Zsh**:
-     ```zsh
-     echo 'eval "$(~/.rbenv/bin/rbenv init - zsh)"' >> ~/.zshrc
-     ```
-   
-   * For **Fish shell**:
-     ```fish
-     echo 'status --is-interactive; and ~/.rbenv/bin/rbenv init - fish | source' >> ~/.config/fish/config.fish
-     ```
+    ```sh
+    ~/.rbenv/bin/rbenv init
+    ```
 
    If you are curious, see here to [understand what `init` does](#how-rbenv-hooks-into-your-shell).
 
 3. Restart your shell so that these changes take effect. (Opening a new terminal tab will usually do it.)
+
+#### Shell completions
+
+When _manually_ installing rbenv, it might be useful to note how completion scripts for various shells work. Completion scripts help with typing rbenv commands by expanding partially entered rbenv command names and option flags; typically this is invoked by pressing <kbd>Tab</kbd> key in an interactive shell.
+
+- The **bash** completion script for rbenv ships with the project and gets [loaded by the `rbenv init` mechanism](#how-rbenv-hooks-into-your-shell).
+
+- The **zsh** completion script ships with the project, but needs to be added to FPATH in zsh before it can be discovered by the shell. One way to do this would be to edit `~/.zshrc`:
+
+  ```sh
+  # assuming that rbenv was installed to `~/.rbenv`
+  FPATH=~/.rbenv/completions:"$FPATH"
+
+  autoload -U compinit
+  compinit
+  ```
+
+- The **fish** completion script for rbenv ships with the fish shell itself and is not maintained by the rbenv project.
 
 ### Installing Ruby versions
 
@@ -122,7 +140,7 @@ rbenv install 3.1.2
 
 For troubleshooting `BUILD FAILED` scenarios, check the [ruby-build Discussions section](https://github.com/rbenv/ruby-build/discussions/categories/build-failures).
 
-> **Note**  
+> [!NOTE]  
 > If the `rbenv install` command wasn't found, you can install ruby-build as a plugin:
 > ```sh
 > git clone https://github.com/rbenv/ruby-build.git "$(rbenv root)"/plugins/ruby-build
@@ -145,7 +163,7 @@ Select a Ruby version for your project using `rbenv local 3.1.2`, for example. T
 gem install bundler
 ```
 
-> **Warning**  
+> [!NOTE]  
 > You _should not use sudo_ to install gems. Typically, the Ruby versions will be installed under your home directory and thus writeable by your user. If you get the “you don't have write permissions” error when installing gems, it's likely that your "system" Ruby version is still a global default. Change that with `rbenv global <version>` and try again.
 
 Check the location where gems are being installed with `gem env`:
@@ -280,26 +298,38 @@ name | default | description
 
 ### How rbenv hooks into your shell
 
-`rbenv init` is a helper command to bootstrap rbenv into a shell. This helper is part of the recommended installation instructions, but optional, as an advanced user can set up the following tasks manually. Here is what the command does when its output is `eval`'d:
+`rbenv init` is a helper command to hook rbenv into a shell. This helper is part of the recommended installation instructions, but optional, as an experienced user can set up the following tasks manually. The `rbenv init` command has two modes of operation:
+
+1. `rbenv init`: made for humans, this command edits your shell initialization files on disk to add rbenv to shell startup. (Prior to rbenv 1.3.0, this mode only printed user instructions to the terminal, but did nothing else.)
+
+2. `rbenv init -`: made for machines, this command outputs a shell script suitable to be eval'd by the user's shell.
+
+When `rbenv init` is invoked from a bash shell, for example, it will add the following to the user's `~/.bashrc` or `~/.bash_profile`:
+
+```sh
+# Added by `rbenv init` on <DATE>
+eval "$(rbenv init - --no-rehash bash)"
+```
+
+You may add this line to your shell initialization files manually if you want to avoid running `rbenv init` as part of the setup process. Here is what the eval'd script does:
 
 0. Adds `rbenv` executable to PATH if necessary.
 
 1. Prepends `~/.rbenv/shims` directory to PATH. This is basically the only requirement for rbenv to function properly.
 
-2. Installs shell completion for rbenv commands.
+2. Installs bash shell completion for rbenv commands.
 
 3. Regenerates rbenv shims. If this step slows down your shell startup, you can invoke `rbenv init -` with the `--no-rehash` flag.
 
 4. Installs the "sh" dispatcher. This bit is also optional, but allows rbenv and plugins to change variables in your current shell, making commands like `rbenv shell` possible.
 
-You can run `rbenv init -` for yourself to inspect the generated script.
 
 ### Uninstalling rbenv
 
 The simplicity of rbenv makes it easy to temporarily disable it, or
 uninstall from the system.
 
-1. To **disable** rbenv managing your Ruby versions, simply remove the `rbenv init` line from your shell startup configuration. This will remove rbenv shims directory from PATH, and future invocations like `ruby` will execute the system Ruby version, bypassing rbenv completely.
+1. To **disable** rbenv managing your Ruby versions, simply comment or remove the `rbenv init` line from your shell startup configuration. This will remove rbenv shims directory from PATH, and future invocations like `ruby` will execute the system Ruby version, bypassing rbenv completely.
 
    While disabled, `rbenv` will still be accessible on the command line, but your Ruby apps won't be affected by version switching.
 
@@ -315,7 +345,7 @@ uninstall from the system.
 
 ## Development
 
-Tests are executed using [Bats](https://github.com/sstephenson/bats):
+Tests are executed using [Bats](https://github.com/bats-core/bats-core):
 
     $ bats test
     $ bats test/<file>.bats
